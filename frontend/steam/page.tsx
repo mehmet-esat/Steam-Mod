@@ -13,6 +13,7 @@ import { StatsBar } from '../ui/StatsBar';
 import { CSS, NS_STYLE_ID } from '../ui/styles';
 import { TabsRow } from '../ui/TabsRow';
 import { getState, resolveMatch, subscribe } from './api';
+import { applyArtwork } from './artwork';
 import { c } from './classes';
 
 const SHORTCUT_APP_TYPE = 1073741824;
@@ -134,6 +135,11 @@ function PageApp({ shortcutId, hosts }: { shortcutId: number; hosts: Hosts }) {
 
 	const matched = useAsync(() => resolveMatch(shortcutId, name), [shortcutId, name, version]);
 	const appId = matched ?? getState().matches[shortcutId] ?? null;
+
+	// Fill missing artwork from SteamGridDB once a match is known (no-op without an API key).
+	useEffect(() => {
+		if (appId) applyArtwork(shortcutId, name).catch((e) => console.error('[NativeShortcuts] artwork', e));
+	}, [shortcutId, appId, name]);
 
 	return (
 		<>

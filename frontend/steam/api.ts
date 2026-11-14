@@ -14,6 +14,7 @@ import {
 	parseState,
 	setAll,
 	setMatch,
+	setSetting,
 	State,
 	toggleAch,
 } from '../core/state';
@@ -207,6 +208,15 @@ export async function getFolderSize(shortcutId: number, dir: string): Promise<nu
 		return Number.isFinite(n) ? n : -1;
 	});
 	return r ?? -1;
+}
+
+/** Replaces the whole state (built by a pure core/state function) and persists it. */
+export function replaceState(next: State): void {
+	update(next);
+}
+
+export function setSettingValue(key: string, value: string): void {
+	update(setSetting(state, key, value));
 }
 
 export function toggleAchievement(shortcutId: number, key: string): void {

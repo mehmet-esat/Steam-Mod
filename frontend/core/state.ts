@@ -10,10 +10,23 @@ export type State = {
 	playtime: Record<string, { seconds: number; last: number }>;
 	/** cache key -> { t: stored at (ms), v: value } */
 	cache: Record<string, { t: number; v: unknown }>;
+	/** user settings, e.g. sgdbKey (SteamGridDB API key) */
+	settings: Record<string, string>;
+	/** shortcut app id -> artwork kinds this plugin applied (so it is never re-applied over the user's choice) */
+	art: Record<string, string[]>;
 };
 
 export function emptyState(): State {
-	return { version: 1, matches: {}, unlocked: {}, playtime: {}, cache: {} };
+	return { version: 1, matches: {}, unlocked: {}, playtime: {}, cache: {}, settings: {}, art: {} };
+}
+
+export function setSetting(s: State, key: string, value: string): State {
+	return { ...s, settings: { ...s.settings, [key]: value } };
+}
+
+export function markArt(s: State, shortcutId: number, kinds: string[]): State {
+	const prev = s.art[shortcutId] ?? [];
+	return { ...s, art: { ...s.art, [shortcutId]: [...prev, ...kinds.filter((k) => !prev.includes(k))] } };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -30,7 +43,15 @@ export function parseState(raw: string | null): { state: State; corrupt: boolean
 	const base = emptyState();
 	const section = <K extends keyof State>(k: K): State[K] => (isObj(data[k]) ? (data[k] as State[K]) : base[k]);
 	return {
-		state: { version: 1, matches: section('matches'), unlocked: section('unlocked'), playtime: section('playtime'), cache: section('cache') },
+		state: {
+			version: 1,
+			matches: section('matches'),
+			unlocked: section('unlocked'),
+			playtime: section('playtime'),
+			cache: section('cache'),
+			settings: section('settings'),
+			art: section('art'),
+		},
 		corrupt: false,
 	};
 }

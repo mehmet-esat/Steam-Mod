@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import {
 	addPlaySession,
+	markArt,
+	setSetting,
 	cacheGet,
 	cachePut,
 	emptyState,
@@ -77,6 +79,21 @@ describe('matches', () => {
 		expect(s.matches['3']).toBe(99);
 		s = setMatch(s, 3, null);
 		expect('3' in s.matches).toBe(false);
+	});
+});
+
+describe('settings and artwork record', () => {
+	test('old files without the new sections still load', () => {
+		const { state } = parseState('{"version":1,"matches":{}}');
+		expect(state.settings).toEqual({});
+		expect(state.art).toEqual({});
+	});
+	test('setSetting and markArt', () => {
+		let s = setSetting(emptyState(), 'sgdbKey', 'abc');
+		expect(s.settings.sgdbKey).toBe('abc');
+		s = markArt(s, 9, ['hero', 'logo']);
+		s = markArt(s, 9, ['logo', 'icon']);
+		expect(s.art['9']).toEqual(['hero', 'logo', 'icon']);
 	});
 });
 

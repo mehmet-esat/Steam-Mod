@@ -28,7 +28,83 @@ local function state_path()
 end
 
 local function host_of(url)
-    return (url or ""):match("^https://([^/:?#]+)")
+    url = url or ""
+    if url:find("@", 1, true) then return nil end -- no user-info tricks
+    return url:match("^https://([^/:?#]+)")
+end
+
+-- SteamGridDB: API calls carry the user's key; images come from its CDN only.
+local SGDB_API = "www.steamgriddb.com"
+local SGDB_CDN = "cdn2.steamgriddb.com"
+
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local function base64(data)
+    local out, n = {}, #data
+    for i = 1, n, 3 do
+        local a, b, c = data:byte(i, i + 2)
+        local v = a * 65536 + (b or 0) * 256 + (c or 0)
+        local c1 = math.floor(v / 262144) % 64
+        local c2 = math.floor(v / 4096) % 64
+        local c3 = math.floor(v / 64) % 64
+        local c4 = v % 64
+        out[#out + 1] = B64:sub(c1 + 1, c1 + 1) .. B64:sub(c2 + 1, c2 + 1)
+            .. (b and B64:sub(c3 + 1, c3 + 1) or "=") .. (c and B64:sub(c4 + 1, c4 + 1) or "=")
+    end
+    return table.concat(out)
+end
+
+local function get_image(url)
+    if host_of(url) ~= SGDB_CDN then return nil end
+    local res = http.get(url, { timeout = 60, user_agent = "Mozilla/5.0 NativeShortcuts" })
+    if not res or res.status ~= 200 or not res.body or #res.body == 0 then return nil end
+    return res.body
+end
+
+---@ffi
+--- SteamGridDB API v2 GET; path like "/games/steam/620". Returns "<status>\n<body>".
+---@param path string
+---@param key string
+---@return string
+function sgdb_get(path, key)
+    if type(path) ~= "string" or not path:match("^/[%w/%%%-_?=&,.]*$") or type(key) ~= "string" or key == "" then
+        return encode_response(0, "")
+    end
+    local res, err = http.get("https://" .. SGDB_API .. "/api/v2" .. path, {
+        timeout = 20,
+        user_agent = "NativeShortcuts",
+        headers = { ["Authorization"] = "Bearer " .. key },
+    })
+    if not res then
+        logger:warn("sgdb_get failed: " .. tostring(err))
+        return encode_response(0, "")
+    end
+    return encode_response(res.status, res.body)
+end
+
+---@ffi
+--- Downloads a SteamGridDB CDN image and returns it base64-encoded ("" on failure).
+---@param url string
+---@return string
+function image_base64(url)
+    local body = get_image(url)
+    return body and base64(body) or ""
+end
+
+---@ffi
+--- Downloads a SteamGridDB CDN icon to the plugin's data folder; returns the file path ("" on failure).
+---@param shortcut_id string
+---@param url string
+---@param ext string
+---@return string
+function save_icon(shortcut_id, url, ext)
+    if not tostring(shortcut_id):match("^%d+$") or (ext ~= "png" and ext ~= "jpg") then return "" end
+    local body = get_image(url)
+    if not body then return "" end
+    local dir = fs.join(data_dir(), "icons")
+    if not fs.exists(dir) then fs.create_directories(dir) end
+    local path = fs.join(dir, tostring(shortcut_id) .. "." .. ext)
+    local ok = utils.write_file(path, body)
+    return ok and path or ""
 end
 
 ---@ffi
