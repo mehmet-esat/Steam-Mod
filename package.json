@@ -2,11 +2,14 @@
   "scripts": {
     "dev": "./node_modules/.bin/starlight watch",
     "build": "./node_modules/.bin/starlight pack",
-    "prepare": "./node_modules/.bin/starlight lsp"
+    "prepare": "./node_modules/.bin/starlight lsp",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "bun test"
   },
   "devDependencies": {
+    "@steambrew/starlight": "^1.1.3",
     "@types/react": "19.1.1",
     "@types/react-dom": "19.1.1",
-    "@steambrew/starlight": "^1.1.3"
+    "typescript": "5.6.3"
   }
 }
