@@ -16,6 +16,7 @@ const finders: Record<string, (m: any) => boolean> = {
 	ach: (m) => !!(m.UnlockedLabel && m.IconRow),
 	activity: (m) => !!(m.AppActivityDay && m.PartnerEventMediumImage_Container),
 	columns: (m) => !!(m.ColumnContainer && m.SeekTarget),
+	cards: (m) => !!(m.CardWrapper && m.CardsLeft),
 };
 
 function mod(name: keyof typeof finders): ClassModule {

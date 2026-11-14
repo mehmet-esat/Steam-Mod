@@ -5,6 +5,7 @@ import { Component, ReactNode, useEffect, useState } from 'react';
 import { shortcutDir } from '../core/paths';
 import { AchievementsModal } from '../ui/AchievementsModal';
 import { AchievementsPanel } from '../ui/AchievementsPanel';
+import { CardsPanel } from '../ui/CardsPanel';
 import { ActivityFeed } from '../ui/ActivityFeed';
 import { useAsync } from '../ui/hooks';
 import { MatchDialog } from '../ui/MatchDialog';
@@ -141,7 +142,14 @@ function PageApp({ shortcutId, hosts }: { shortcutId: number; hosts: Hosts }) {
 			)}
 			{portal(<TabsRow appId={appId} onPickMatch={() => setModal('match')} />, hosts.links)}
 			{appId && portal(<ActivityFeed appId={appId} />, hosts.left)}
-			{appId && portal(<AchievementsPanel shortcutId={shortcutId} appId={appId} onOpen={() => setModal('ach')} />, hosts.right)}
+			{appId &&
+				portal(
+					<>
+						<AchievementsPanel shortcutId={shortcutId} appId={appId} onOpen={() => setModal('ach')} />
+						<CardsPanel appId={appId} />
+					</>,
+					hosts.right,
+				)}
 			{modal === 'ach' &&
 				appId &&
 				portal(<AchievementsModal shortcutId={shortcutId} appId={appId} title={name} onClose={() => setModal(null)} />, hosts.overlay)}

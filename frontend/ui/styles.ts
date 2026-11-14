@@ -19,6 +19,11 @@ export const CSS = `
 .ns-event-img { flex: 0 0 230px; width: 230px !important; height: auto !important; }
 .ns-event-img img { width: 100% !important; height: auto !important; display: block; border-radius: 2px; }
 .ns-event-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ns-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.ns-card { transition: transform 0.15s ease; }
+.ns-card:hover { transform: translateY(-3px); }
+.ns-card img { width: 100%; height: auto; display: block; border-radius: 4px; filter: saturate(0.1) brightness(0.8); box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+.ns-card-title { font-size: 10px; color: #8b929a; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 0.5px; }
 .ns-featured-icon { width: 64px !important; height: 64px !important; flex-shrink: 0; border-radius: 3px; }
 .ns-buttonrow { display: flex; justify-content: flex-end; }
 

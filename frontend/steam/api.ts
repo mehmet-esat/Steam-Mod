@@ -3,6 +3,7 @@
 import { Ach, parseAchievementsHtml } from '../core/achievements';
 import { asText, parseHttp } from '../core/ffi';
 import { normalizeName, pickBestMatch, SearchResult } from '../core/match';
+import { Card, parseCards } from '../core/cards';
 import { EventItem, parseEvents } from '../core/events';
 import { parseNews } from '../core/news';
 import {
@@ -163,6 +164,16 @@ export function setManualMatch(shortcutId: number, appId: number | null): void {
 	if (appId === null) cache[`nomatch:${shortcutId}`] = { t: Date.now(), v: true };
 	else delete cache[`nomatch:${shortcutId}`];
 	update({ ...s, cache });
+}
+
+export async function getCards(appId: number): Promise<Card[]> {
+	const r = await cached<Card[]>(`cards:v${PARSER_VERSION}:${appId}`, TTL.ach, async () => {
+		const body = await fetchText(
+			`https://steamcommunity.com/market/search/render/?norender=1&appid=753&category_753_Game%5B%5D=tag_app_${appId}&category_753_item_class%5B%5D=tag_item_class_2&category_753_cardborder%5B%5D=tag_cardborder_0&count=30&l=english`,
+		);
+		return body === null ? null : parseCards(body);
+	});
+	return r ?? [];
 }
 
 export async function getAchievements(appId: number): Promise<Ach[]> {
