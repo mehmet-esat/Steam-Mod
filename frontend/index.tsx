@@ -5,7 +5,6 @@ const SettingsContent = () => (
 );
 
 export default definePlugin(() => {
-	console.log('[NativeShortcuts] frontend loaded');
 	return {
 		title: 'Native Shortcuts',
 		icon: <span>NS</span>,
