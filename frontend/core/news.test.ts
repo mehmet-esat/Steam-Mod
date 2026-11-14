@@ -25,6 +25,12 @@ describe('parseNews', () => {
 			expect(i.summary).not.toMatch(/\[\/?[a-z]|<[a-z/]|\{STEAM_CLAN_IMAGE\}/i);
 		}
 	});
+	test('BBCode tags with attributes are stripped', () => {
+		const json = JSON.stringify({
+			appnews: { newsitems: [{ gid: '1', title: 't', url: 'u', date: 1, contents: '[p align="start"]Hello[/p][url="https://x"]link[/url] [h2 class=a]Head[/h2]' }] },
+		});
+		expect(parseNews(json)[0].summary).toBe('Hello link Head');
+	});
 	test('bad input gives empty list', () => {
 		expect(parseNews('not json')).toEqual([]);
 		expect(parseNews('{"appnews":{}}')).toEqual([]);

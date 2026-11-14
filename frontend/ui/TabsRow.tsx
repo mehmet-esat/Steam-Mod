@@ -13,16 +13,19 @@ export function TabsRow({ appId, onPickMatch }: { appId: number | null; onPickMa
 		<div className={c('section', 'AppDetailsSection') + ' ' + c('links', 'LinksSection') + ' Panel'}>
 			<div className="Panel">
 				<div className={c('section', 'Body') + ' ' + c('links', 'LinksSectionBody')}>
-					<div className={c('links', 'Links') + ' Panel'}>
-						<div className={c('links', 'LinkInner')}>
-							{appId &&
-								LINKS.map((l) => (
-									<div key={l.label} role="link" tabIndex={0} className={c('links', 'Anchor') + ' Panel'} onClick={() => openSteamUrl(l.url(appId))}>
+					{/* Steam positions each LinkInner absolutely from JS measurements; we lay them out with flex. */}
+					<div className={c('links', 'Links') + ' Panel ns-links'}>
+						{appId &&
+							LINKS.map((l) => (
+								<div key={l.label} className={c('links', 'LinkInner')}>
+									<div role="link" tabIndex={0} className={c('links', 'Anchor') + ' Panel'} onClick={() => openSteamUrl(l.url(appId))}>
 										<div className={c('links', 'Link')}>
 											<span className={c('links', 'Text')}>{l.label}</span>
 										</div>
 									</div>
-								))}
+								</div>
+							))}
+						<div className={c('links', 'LinkInner')}>
 							<div role="link" tabIndex={0} className={c('links', 'Anchor') + ' Panel ns-match-link'} onClick={onPickMatch}>
 								<div className={c('links', 'Link')}>
 									<span className={c('links', 'Text')}>{appId ? 'Eşleştirmeyi değiştir' : 'Steam oyunu seç'}</span>

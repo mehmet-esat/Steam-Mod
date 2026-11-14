@@ -17,7 +17,7 @@ function plainText(contents: string): string {
 	return contents
 		.replace(/\[img[^\]]*\][\s\S]*?\[\/img\]/gi, ' ')
 		.replace(/\[(previewyoutube|video)[^\]]*\][\s\S]*?\[\/\1\]/gi, ' ')
-		.replace(/\[\/?[a-z0-9*]+(?:=[^\]]*)?\]/gi, ' ')
+		.replace(/\[\/?[a-z0-9*]+(?:[ =][^\]]*)?\]/gi, ' ')
 		.replace(/<[^>]+>/g, ' ')
 		.replace(/\{STEAM_CLAN_IMAGE\}\S*/g, ' ')
 		.replace(/&nbsp;/g, ' ')

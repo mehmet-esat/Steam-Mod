@@ -18,6 +18,8 @@ import {
 
 const HOUR = 3600_000;
 const TTL = { news: 6 * HOUR, ach: 7 * 24 * HOUR, size: 24 * HOUR, search: 24 * HOUR };
+/** Bump when a parser changes so cached results from older parsers are ignored. */
+const PARSER_VERSION = 2;
 
 let state: State = emptyState();
 let loaded: Promise<State> | null = null;
@@ -55,6 +57,11 @@ export function loadState(): Promise<State> {
 		})();
 	}
 	return loaded;
+}
+
+/** Forgets all matches, achievements, playtime and cache. */
+export function resetState(): void {
+	update(emptyState());
 }
 
 export async function saveState(s: State): Promise<void> {
@@ -123,7 +130,7 @@ export function setManualMatch(shortcutId: number, appId: number | null): void {
 }
 
 export async function getAchievements(appId: number): Promise<Ach[]> {
-	const r = await cached<Ach[]>(`ach:${appId}`, TTL.ach, async () => {
+	const r = await cached<Ach[]>(`ach:v${PARSER_VERSION}:${appId}`, TTL.ach, async () => {
 		const html = await fetchText(`https://steamcommunity.com/stats/${appId}/achievements/?l=turkish`);
 		return html === null ? null : parseAchievementsHtml(html, appId);
 	});
@@ -131,7 +138,7 @@ export async function getAchievements(appId: number): Promise<Ach[]> {
 }
 
 export async function getNews(appId: number): Promise<NewsItem[]> {
-	const r = await cached<NewsItem[]>(`news:${appId}`, TTL.news, async () => {
+	const r = await cached<NewsItem[]>(`news:v${PARSER_VERSION}:${appId}`, TTL.news, async () => {
 		const body = await fetchText(
 			`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${appId}&count=5&maxlength=0&feeds=steam_community_announcements`,
 		);
@@ -161,9 +168,10 @@ export function setAllAchievements(shortcutId: number, keys: string[], unlocked:
 const running = new Map<number, number>();
 
 export function startPlaytimeTracking(isShortcut: (appId: number) => boolean): () => void {
-	const reg = (window as any).SteamClient?.GameSessions?.RegisterForAppLifetimeNotifications;
-	if (typeof reg !== 'function') return () => {};
-	const handle = reg((n: { unAppID: number; bRunning: boolean }) => {
+	const sessions = (window as any).SteamClient?.GameSessions;
+	if (typeof sessions?.RegisterForAppLifetimeNotifications !== 'function') return () => {};
+	// Must be called as a method: SteamClient functions throw "Unknown method" when unbound.
+	const handle = sessions.RegisterForAppLifetimeNotifications((n: { unAppID: number; bRunning: boolean }) => {
 		const id = n.unAppID >>> 0;
 		if (!isShortcut(id)) return;
 		if (n.bRunning) {

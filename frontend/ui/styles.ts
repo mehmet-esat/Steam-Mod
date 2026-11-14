@@ -3,7 +3,7 @@ export const NS_STYLE_ID = 'ns-native-shortcuts-style';
 
 export const CSS = `
 .ns-hidden { display: none !important; }
-.ns-reset { margin: 0; padding: 0; font: inherit; }
+.ns-reset { margin: 0; padding: 0; }
 .ns-clickable { cursor: pointer; }
 .ns-section { margin-bottom: 16px; }
 
@@ -15,6 +15,7 @@ export const CSS = `
 .ns-achicon { width: 40px; height: 40px; border-radius: 3px; display: block; }
 .ns-locked { filter: grayscale(1); opacity: 0.45; }
 .ns-remainder { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,0.2); border-radius: 3px; display: flex; align-items: center; justify-content: center; color: #dcdedf; font-size: 14px; font-weight: 600; }
+.ns-featured-icon { width: 64px !important; height: 64px !important; flex-shrink: 0; border-radius: 3px; }
 .ns-buttonrow { display: flex; justify-content: flex-end; }
 
 .ns-button { background: rgba(255,255,255,0.1); color: #dcdedf; border: none; border-radius: 2px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
@@ -48,4 +49,6 @@ export const CSS = `
 .ns-result img { width: 120px; height: 45px; object-fit: cover; border-radius: 2px; }
 .ns-appid { margin-left: auto; color: #5c6168; font-size: 12px; }
 .ns-match-link { opacity: 0.7; }
+.ns-links { display: flex !important; flex-wrap: wrap; height: auto !important; min-height: 33px; }
+.ns-links > * { position: static !important; }
 `;

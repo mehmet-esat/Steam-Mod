@@ -38,7 +38,7 @@ export function AchievementsPanel({ shortcutId, appId, onOpen }: { shortcutId: n
 			<div className={c('section', 'Body')}>
 				{latest && (
 					<div className={c('ach', 'Featured') + ' Panel ns-clickable'} onClick={onOpen}>
-						<img className={c('ach', 'Icon')} src={latest.icon} />
+						<img className={c('ach', 'Icon') + ' ns-featured-icon'} src={latest.icon} />
 						<div className={c('ach', 'TextSection')}>
 							<div className={c('ach', 'Name')}>{latest.name}</div>
 							<div className={c('ach', 'Desc')}>{latest.desc}</div>

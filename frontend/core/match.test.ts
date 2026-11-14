@@ -18,6 +18,10 @@ describe('pickBestMatch', () => {
 		expect(pickBestMatch('Portal', [{ id: 9, name: 'Portal Stories: Mel and Friends Deluxe' }])).toBeNull());
 	test('exact beats earlier prefix', () =>
 		expect(pickBestMatch('Portal 2', [{ id: 1, name: 'Portal 2 Soundtrack' }, { id: 620, name: 'Portal 2' }])).toBe(620));
+	test('sequels are not prefix matches', () => {
+		expect(pickBestMatch('Portal', [{ id: 620, name: 'Portal 2' }])).toBeNull();
+		expect(pickBestMatch('Call of Duty: Modern Warfare', [{ id: 3595230, name: 'Call of Duty®: Modern Warfare® II' }])).toBeNull();
+	});
 	test('non-app types skipped', () => expect(pickBestMatch('Portal 2', [{ id: 5, name: 'Portal 2', type: 'dlc' }])).toBeNull());
 	test('empty results', () => expect(pickBestMatch('x', [])).toBeNull());
 });

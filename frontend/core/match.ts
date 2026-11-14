@@ -12,6 +12,7 @@ export function normalizeName(s: string): string {
 }
 
 const MAX_EXTRA_CHARS = 12;
+const SEQUEL_MARK = /^(\d+|[ivx]+)(\s|$)/;
 
 export function pickBestMatch(name: string, results: SearchResult[]): number | null {
 	const q = normalizeName(name);
@@ -21,7 +22,9 @@ export function pickBestMatch(name: string, results: SearchResult[]): number | n
 	if (exact) return exact.id;
 	const prefix = apps.find((r) => {
 		const n = normalizeName(r.name);
-		return n.startsWith(q + ' ') && n.length - q.length <= MAX_EXTRA_CHARS;
+		if (!n.startsWith(q + ' ') || n.length - q.length > MAX_EXTRA_CHARS) return false;
+		// "Portal" must not match "Portal 2", nor "Modern Warfare" match "Modern Warfare II".
+		return !SEQUEL_MARK.test(n.slice(q.length + 1));
 	});
 	return prefix ? prefix.id : null;
 }
