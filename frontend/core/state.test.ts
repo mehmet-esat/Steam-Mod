@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
 	addPlaySession,
 	markArt,
+	clearArtRecord,
 	setSetting,
 	cacheGet,
 	cachePut,
@@ -87,6 +88,12 @@ describe('settings and artwork record', () => {
 		const { state } = parseState('{"version":1,"matches":{}}');
 		expect(state.settings).toEqual({});
 		expect(state.art).toEqual({});
+	});
+	test('clearArtRecord forgets applied artwork and stamps the art version', () => {
+		let s = markArt(emptyState(), 9, ['hero']);
+		s = clearArtRecord(s, '2');
+		expect(s.art).toEqual({});
+		expect(s.settings.artVersion).toBe('2');
 	});
 	test('setSetting and markArt', () => {
 		let s = setSetting(emptyState(), 'sgdbKey', 'abc');

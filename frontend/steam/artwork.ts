@@ -3,7 +3,7 @@
 
 import { asText, parseHttp } from '../core/ffi';
 import { ASSET, AssetName, pickAsset, sgdbGameId } from '../core/sgdb';
-import { markArt } from '../core/state';
+import { clearArtRecord, markArt } from '../core/state';
 import { getState, loadState, replaceState, resolveMatch } from './api';
 
 const w = window as any;
@@ -52,8 +52,11 @@ export function applyArtwork(shortcutId: number, displayName: string): Promise<A
 	return p;
 }
 
+let repaired: Promise<void> | null = null;
+
 async function doApply(shortcutId: number, displayName: string): Promise<ArtResult> {
 	await loadState();
+	await (repaired ??= repairBrokenArtwork());
 	const key = getState().settings.sgdbKey?.trim();
 	if (!key) return { status: 'nokey', applied: [] };
 	const appId = await resolveMatch(shortcutId, displayName);
@@ -92,6 +95,29 @@ async function doApply(shortcutId: number, displayName: string): Promise<ArtResu
 	}
 	if (applied.length) replaceState(markArt(getState(), shortcutId, applied));
 	return { status: 'done', applied };
+}
+
+/**
+ * Art version 1 downloaded images through a Lua http module that cut binary bodies at the first
+ * NUL byte, so everything it applied is broken. Remove exactly what this plugin applied (never the
+ * user's own art) and forget it, so the fixed downloader fills it again.
+ */
+const ART_VERSION = '2';
+export async function repairBrokenArtwork(): Promise<void> {
+	await loadState();
+	const s = getState();
+	if (s.settings.artVersion === ART_VERSION) return;
+	for (const [id, kinds] of Object.entries(s.art)) {
+		for (const kind of kinds) {
+			try {
+				if (kind === 'icon') w.SteamClient.Apps.SetShortcutIcon(Number(id), '');
+				else if (kind in ASSET) await w.SteamClient.Apps.ClearCustomArtworkForApp(Number(id), ASSET[kind as AssetName]);
+			} catch (e) {
+				console.error('[NativeShortcuts] repair artwork', id, kind, e);
+			}
+		}
+	}
+	replaceState(clearArtRecord(getState(), ART_VERSION));
 }
 
 /** Runs applyArtwork for every non-Steam shortcut in the library. */

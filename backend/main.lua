@@ -53,11 +53,50 @@ local function base64(data)
     return table.concat(out)
 end
 
+-- Millennium's http module returns bodies as C strings (cut at the first NUL byte), so images
+-- are downloaded with Windows' URLDownloadToFileW straight to disk and read back with io (binary-safe).
+local ffi = require("ffi")
+ffi.cdef [[
+    int MultiByteToWideChar(unsigned int cp, unsigned long flags, const char* s, int n, wchar_t* out, int outn);
+    long URLDownloadToFileW(void* caller, const wchar_t* url, const wchar_t* file, unsigned long reserved, void* cb);
+]]
+local urlmon = ffi.load("urlmon")
+
+local function wide(s)
+    local n = ffi.C.MultiByteToWideChar(65001, 0, s, -1, nil, 0)
+    local buf = ffi.new("wchar_t[?]", n)
+    ffi.C.MultiByteToWideChar(65001, 0, s, -1, buf, n)
+    return buf
+end
+
+local function download_to(url, path)
+    if host_of(url) ~= SGDB_CDN then return false end
+    if fs.exists(path) then fs.remove(path) end
+    local hr = urlmon.URLDownloadToFileW(nil, wide(url), wide(path), 0, nil)
+    if hr ~= 0 then
+        logger:warn(string.format("download failed (0x%08x): %s", hr % 0x100000000, url))
+        return false
+    end
+    return fs.exists(path)
+end
+
+local function read_binary(path)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local data = f:read("*a")
+    f:close()
+    return data
+end
+
 local function get_image(url)
-    if host_of(url) ~= SGDB_CDN then return nil end
-    local res = http.get(url, { timeout = 60, user_agent = "Mozilla/5.0 NativeShortcuts" })
-    if not res or res.status ~= 200 or not res.body or #res.body == 0 then return nil end
-    return res.body
+    local dir = data_dir()
+    if not fs.exists(dir) then fs.create_directories(dir) end
+    local tmp = fs.join(dir, "download.tmp")
+    if not download_to(url, tmp) then return nil end
+    local body = read_binary(tmp)
+    fs.remove(tmp)
+    if not body or #body == 0 then return nil end
+    return body
 end
 
 ---@ffi
@@ -98,13 +137,10 @@ end
 ---@return string
 function save_icon(shortcut_id, url, ext)
     if not tostring(shortcut_id):match("^%d+$") or (ext ~= "png" and ext ~= "jpg") then return "" end
-    local body = get_image(url)
-    if not body then return "" end
     local dir = fs.join(data_dir(), "icons")
     if not fs.exists(dir) then fs.create_directories(dir) end
     local path = fs.join(dir, tostring(shortcut_id) .. "." .. ext)
-    local ok = utils.write_file(path, body)
-    return ok and path or ""
+    return download_to(url, path) and path or ""
 end
 
 ---@ffi

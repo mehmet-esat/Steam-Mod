@@ -24,6 +24,10 @@ export function setSetting(s: State, key: string, value: string): State {
 	return { ...s, settings: { ...s.settings, [key]: value } };
 }
 
+export function clearArtRecord(s: State, artVersion: string): State {
+	return { ...s, art: {}, settings: { ...s.settings, artVersion } };
+}
+
 export function markArt(s: State, shortcutId: number, kinds: string[]): State {
 	const prev = s.art[shortcutId] ?? [];
 	return { ...s, art: { ...s.art, [shortcutId]: [...prev, ...kinds.filter((k) => !prev.includes(k))] } };
