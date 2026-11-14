@@ -1,5 +1,6 @@
 import { getAchievements, setAllAchievements, toggleAchievement } from '../steam/api';
 import { achievementSummary } from './AchievementsPanel';
+import { ConfirmButton } from './ConfirmButton';
 import { useAsync, useNsState } from './hooks';
 import { Overlay } from './Overlay';
 
@@ -22,9 +23,7 @@ export function AchievementsModal({ shortcutId, appId, title, onClose }: { short
 					<button className="ns-button" onClick={() => setAllAchievements(shortcutId, keys, true)}>
 						Hepsini aç
 					</button>
-					<button className="ns-button ns-button-secondary" onClick={() => setAllAchievements(shortcutId, keys, false)}>
-						Hepsini kapat
-					</button>
+					<ConfirmButton className="ns-button ns-button-secondary" label="Hepsini kapat" onConfirm={() => setAllAchievements(shortcutId, keys, false)} />
 				</>
 			}
 		>

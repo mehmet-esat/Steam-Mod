@@ -50,8 +50,27 @@ end
 ---@ffi
 ---@return string
 function read_state()
-    local content = utils.read_file(state_path())
-    return content or ""
+    local main = state_path()
+    if fs.exists(main) then
+        local content, err = utils.read_file(main)
+        if content then return content end
+        -- Exists but unreadable (locked by AV/OneDrive...): report as corrupt, never as "empty",
+        -- so the frontend backs it up instead of silently starting over.
+        logger:error("read_state: cannot read " .. main .. ": " .. tostring(err))
+        return "\1unreadable"
+    end
+    -- A write interrupted between its two renames leaves the last good state in .old or .tmp.
+    for _, suffix in ipairs({ ".old", ".tmp" }) do
+        local alt = main .. suffix
+        if fs.exists(alt) then
+            local content = utils.read_file(alt)
+            if content and content ~= "" then
+                logger:warn("read_state: recovered from " .. alt)
+                return content
+            end
+        end
+    end
+    return ""
 end
 
 ---@ffi
@@ -66,9 +85,23 @@ function write_state(json)
         logger:error("write_state failed: " .. tostring(err))
         return false
     end
-    if fs.exists(state_path()) then fs.remove(state_path()) end
-    local renamed = fs.rename(tmp, state_path(), false)
-    return renamed ~= nil and renamed ~= false
+    -- Never delete the current file before the new one is in place:
+    -- state.json -> state.json.old, tmp -> state.json, then drop .old (or roll back).
+    local main, old = state_path(), state_path() .. ".old"
+    local function ok_(v) return v ~= nil and v ~= false end
+    if fs.exists(old) then fs.remove(old) end
+    local had_main = fs.exists(main)
+    if had_main and not ok_(fs.rename(main, old, false)) then
+        logger:error("write_state: cannot move current state aside")
+        return false
+    end
+    if not ok_(fs.rename(tmp, main, false)) then
+        logger:error("write_state: cannot move new state into place, rolling back")
+        if had_main then fs.rename(old, main, false) end
+        return false
+    end
+    if had_main then fs.remove(old) end
+    return true
 end
 
 ---@ffi

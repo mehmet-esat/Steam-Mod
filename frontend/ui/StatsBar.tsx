@@ -51,7 +51,7 @@ export function StatsBar({ shortcutId, appId, dir, steamLastPlayed }: Props) {
 
 	return (
 		<>
-			{size !== undefined && size >= 0 && <Stat label="Gerekli Alan" value={formatBytes(size)} />}
+			{size !== undefined && size > 0 && <Stat label="Gerekli Alan" value={formatBytes(size)} />}
 			{lastPlayed && <Stat label="Son Oynama" value={lastPlayed} />}
 			{playtime && <Stat label="Oynama Süresi" value={playtime} icon={<PlaytimeIcon />} />}
 			{total > 0 && (

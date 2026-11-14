@@ -2,6 +2,7 @@
 // Anchors and selectors: docs/notes/steam-dom.md.
 
 import { Component, ReactNode, useEffect, useState } from 'react';
+import { shortcutDir } from '../core/paths';
 import { AchievementsModal } from '../ui/AchievementsModal';
 import { AchievementsPanel } from '../ui/AchievementsPanel';
 import { ActivityFeed } from '../ui/ActivityFeed';
@@ -128,8 +129,7 @@ function PageApp({ shortcutId, hosts }: { shortcutId: number; hosts: Hosts }) {
 	const overview = w.appStore.GetAppOverviewByAppID(shortcutId);
 	const details = w.appDetailsStore?.GetAppDetails?.(shortcutId);
 	const name: string = overview?.display_name ?? '';
-	const exeDir = (details?.strShortcutExe ?? '').replace(/"/g, '').replace(/[\\/][^\\/]*$/, '');
-	const dir: string = details?.strShortcutStartDir || exeDir;
+	const dir = shortcutDir(details?.strShortcutExe ?? '', details?.strShortcutStartDir ?? '');
 
 	const matched = useAsync(() => resolveMatch(shortcutId, name), [shortcutId, name, version]);
 	const appId = matched ?? getState().matches[shortcutId] ?? null;

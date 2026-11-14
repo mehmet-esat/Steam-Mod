@@ -1,6 +1,7 @@
 import { definePlugin, Field } from 'millennium';
 import { loadState, resetState, startPlaytimeTracking } from './steam/api';
 import { isShortcut, startInjector } from './steam/page';
+import { ConfirmButton } from './ui/ConfirmButton';
 
 const SettingsContent = () => (
 	<>
@@ -9,9 +10,7 @@ const SettingsContent = () => (
 			description="Steam dışı oyunların kütüphane sayfasını satın alınmış oyunlar gibi gösterir. Her şey yalnızca bu bilgisayarda saklanır."
 		/>
 		<Field label="Tüm verileri sıfırla" description="Eşleştirmeler, başarımlar ve oynama süreleri silinir.">
-			<button className="DialogButton" onClick={resetState}>
-				Sıfırla
-			</button>
+			<ConfirmButton className="DialogButton" label="Sıfırla" onConfirm={resetState} />
 		</Field>
 	</>
 );

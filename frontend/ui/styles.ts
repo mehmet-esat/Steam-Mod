@@ -20,6 +20,7 @@ export const CSS = `
 
 .ns-button { background: rgba(255,255,255,0.1); color: #dcdedf; border: none; border-radius: 2px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
 .ns-button:hover { background: rgba(255,255,255,0.2); color: #fff; }
+.ns-armed { background: #b3261e !important; color: #fff !important; }
 .ns-button-secondary { background: transparent; border: 1px solid rgba(255,255,255,0.15); }
 
 .ns-overlay { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; }

@@ -25,6 +25,7 @@ let state: State = emptyState();
 let loaded: Promise<State> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
+const inflight = new Map<string, Promise<unknown>>();
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
@@ -59,9 +60,19 @@ export function loadState(): Promise<State> {
 	return loaded;
 }
 
-/** Forgets all matches, achievements, playtime and cache. */
+/** Test-only: forget the in-memory singleton so each test starts clean. */
+export function _resetForTests(): void {
+	state = emptyState();
+	loaded = null;
+	inflight.clear();
+}
+
+/** Forgets all matches, achievements, playtime and cache (the current file is kept as state.json.bak). */
 export function resetState(): void {
-	update(emptyState());
+	backend
+		.backup_state()
+		.catch((e: unknown) => console.error('[NativeShortcuts] backup before reset failed', e))
+		.finally(() => update(emptyState()));
 }
 
 export async function saveState(s: State): Promise<void> {
@@ -81,15 +92,27 @@ async function cached<T>(key: string, ttl: number, load: () => Promise<T | null>
 	await loadState();
 	const hit = cacheGet<T>(state, key, ttl, Date.now());
 	if (hit !== undefined) return hit;
-	const v = await load();
-	if (v !== null) update(cachePut(state, key, v, Date.now()));
-	return v;
+	// Concurrent callers (e.g. the two play bars) share one in-flight load.
+	const running = inflight.get(key);
+	if (running) return running as Promise<T | null>;
+	const p = (async () => {
+		try {
+			const v = await load();
+			if (v !== null) update(cachePut(state, key, v, Date.now()));
+			return v;
+		} finally {
+			inflight.delete(key);
+		}
+	})();
+	inflight.set(key, p);
+	return p;
 }
 
-export async function searchSteam(term: string): Promise<SearchResult[]> {
+/** Store search; `null` when the request failed (as opposed to an empty result). */
+async function searchSteamOrNull(term: string): Promise<SearchResult[] | null> {
 	const q = term.trim();
 	if (!q) return [];
-	const res = await cached<SearchResult[]>(`search:${q.toLowerCase()}`, TTL.search, async () => {
+	return cached<SearchResult[]>(`search:${q.toLowerCase()}`, TTL.search, async () => {
 		const body = await fetchText(
 			`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(q)}&l=turkish&cc=TR`,
 		);
@@ -106,16 +129,24 @@ export async function searchSteam(term: string): Promise<SearchResult[]> {
 			return null;
 		}
 	});
-	return res ?? [];
+}
+
+export async function searchSteam(term: string): Promise<SearchResult[]> {
+	return (await searchSteamOrNull(term)) ?? [];
 }
 
 /** Stored match, else an automatic one (persisted). `null` when nothing fits. */
 export async function resolveMatch(shortcutId: number, displayName: string): Promise<number | null> {
 	await loadState();
-	const stored = state.matches[shortcutId];
-	if (stored) return stored;
-	if (state.cache[`nomatch:${shortcutId}`]) return null;
-	const id = pickBestMatch(displayName, await searchSteam(displayName));
+	const decided = () => state.matches[shortcutId] ?? (state.cache[`nomatch:${shortcutId}`] ? null : undefined);
+	const before = decided();
+	if (before !== undefined) return before;
+	const results = await searchSteamOrNull(displayName);
+	// The user may have picked (or cleared) a match while the search was running.
+	const meanwhile = decided();
+	if (meanwhile !== undefined) return meanwhile;
+	if (results === null) return null; // request failed: try again next time, remember nothing
+	const id = pickBestMatch(displayName, results);
 	if (id) update(setMatch(state, shortcutId, id));
 	else update(cachePut(state, `nomatch:${shortcutId}`, true, Date.now()));
 	return id;
