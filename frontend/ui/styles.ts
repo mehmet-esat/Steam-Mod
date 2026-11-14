@@ -15,6 +15,10 @@ export const CSS = `
 .ns-achicon { width: 40px; height: 40px; border-radius: 3px; display: block; }
 .ns-locked { filter: grayscale(1); opacity: 0.45; }
 .ns-remainder { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,0.2); border-radius: 3px; display: flex; align-items: center; justify-content: center; color: #dcdedf; font-size: 14px; font-weight: 600; }
+.ns-event-card { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 16px; padding: 12px !important; }
+.ns-event-img { flex: 0 0 230px; width: 230px !important; height: auto !important; }
+.ns-event-img img { width: 100% !important; height: auto !important; display: block; border-radius: 2px; }
+.ns-event-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .ns-featured-icon { width: 64px !important; height: 64px !important; flex-shrink: 0; border-radius: 3px; }
 .ns-buttonrow { display: flex; justify-content: flex-end; }
 

@@ -2,8 +2,9 @@
 
 import { Ach, parseAchievementsHtml } from '../core/achievements';
 import { asText, parseHttp } from '../core/ffi';
-import { pickBestMatch, SearchResult } from '../core/match';
-import { NewsItem, parseNews } from '../core/news';
+import { normalizeName, pickBestMatch, SearchResult } from '../core/match';
+import { EventItem, parseEvents } from '../core/events';
+import { parseNews } from '../core/news';
 import {
 	addPlaySession,
 	cacheGet,
@@ -19,7 +20,7 @@ import {
 const HOUR = 3600_000;
 const TTL = { news: 6 * HOUR, ach: 7 * 24 * HOUR, size: 24 * HOUR, search: 24 * HOUR };
 /** Bump when a parser changes so cached results from older parsers are ignored. */
-const PARSER_VERSION = 2;
+const PARSER_VERSION = 3;
 
 let state: State = emptyState();
 let loaded: Promise<State> | null = null;
@@ -114,7 +115,7 @@ async function searchSteamOrNull(term: string): Promise<SearchResult[] | null> {
 	if (!q) return [];
 	return cached<SearchResult[]>(`search:${q.toLowerCase()}`, TTL.search, async () => {
 		const body = await fetchText(
-			`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(q)}&l=turkish&cc=TR`,
+			`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(q)}&l=english&cc=TR`,
 		);
 		if (!body) return null;
 		try {
@@ -138,7 +139,11 @@ export async function searchSteam(term: string): Promise<SearchResult[]> {
 /** Stored match, else an automatic one (persisted). `null` when nothing fits. */
 export async function resolveMatch(shortcutId: number, displayName: string): Promise<number | null> {
 	await loadState();
-	const decided = () => state.matches[shortcutId] ?? (state.cache[`nomatch:${shortcutId}`] ? null : undefined);
+	// `nomatch:<id>` = the user cleared the match (permanent); `nomatch:<id>:<name>` = auto search found
+	// nothing for this name (a rename tries again).
+	const autoKey = `nomatch:${shortcutId}:${normalizeName(displayName)}`;
+	const decided = () =>
+		state.matches[shortcutId] ?? (state.cache[`nomatch:${shortcutId}`] || state.cache[autoKey] ? null : undefined);
 	const before = decided();
 	if (before !== undefined) return before;
 	const results = await searchSteamOrNull(displayName);
@@ -148,7 +153,7 @@ export async function resolveMatch(shortcutId: number, displayName: string): Pro
 	if (results === null) return null; // request failed: try again next time, remember nothing
 	const id = pickBestMatch(displayName, results);
 	if (id) update(setMatch(state, shortcutId, id));
-	else update(cachePut(state, `nomatch:${shortcutId}`, true, Date.now()));
+	else update(cachePut(state, autoKey, true, Date.now()));
 	return id;
 }
 
@@ -168,12 +173,19 @@ export async function getAchievements(appId: number): Promise<Ach[]> {
 	return r ?? [];
 }
 
-export async function getNews(appId: number): Promise<NewsItem[]> {
-	const r = await cached<NewsItem[]>(`news:v${PARSER_VERSION}:${appId}`, TTL.news, async () => {
+/** Partner events (with capsule images, like Steam's own feed); falls back to plain announcements. */
+export async function getNews(appId: number): Promise<EventItem[]> {
+	const r = await cached<EventItem[]>(`news:v${PARSER_VERSION}:${appId}`, TTL.news, async () => {
+		const events = await fetchText(
+			`https://store.steampowered.com/events/ajaxgetadjacentpartnerevents/?appid=${appId}&count_before=0&count_after=5&lang_list=21_0`,
+		);
+		const parsed = events === null ? [] : parseEvents(events, appId);
+		if (parsed.length > 0) return parsed;
 		const body = await fetchText(
 			`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${appId}&count=5&maxlength=0&feeds=steam_community_announcements`,
 		);
-		return body === null ? null : parseNews(body);
+		if (body === null) return events === null ? null : [];
+		return parseNews(body).map((n) => ({ ...n, type: 'Duyuru' }));
 	});
 	return r ?? [];
 }

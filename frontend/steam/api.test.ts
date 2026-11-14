@@ -57,6 +57,19 @@ describe('resolveMatch', () => {
 		expect(calls).toBe(1);
 	});
 
+	test('renaming a shortcut retries a remembered no-match', async () => {
+		fake.http = async (url) => (url.includes('tlou1') ? searchBody([]) : searchBody([{ id: 1888930, name: 'The Last of Us™ Part I' }]));
+		expect(await api.resolveMatch(5, 'tlou1')).toBeNull();
+		expect(await api.resolveMatch(5, 'The Last of Us Part I')).toBe(1888930);
+	});
+
+	test('a match cleared by the user is not auto-matched again', async () => {
+		fake.http = async () => searchBody([{ id: 620, name: 'Portal 2' }]);
+		await api.loadState();
+		api.setManualMatch(6, null);
+		expect(await api.resolveMatch(6, 'Portal 2')).toBeNull();
+	});
+
 	test('a slow auto-match does not overwrite a manual pick made meanwhile', async () => {
 		let release!: () => void;
 		fake.http = () =>
